@@ -8,7 +8,33 @@
 (tool-bar-mode -1)
 (scroll-bar-mode -1)
 
-(load-theme 'leuven-dark)
+(defun system-dark-mode-p ()
+  (cond
+   ((eq system-type 'darwin)
+    (string-match-p
+     "Dark"
+     (shell-command-to-string
+      "defaults read -g AppleInterfaceStyle 2>/dev/null")))
+
+   ((eq system-type 'windows-nt)
+    (eq 0
+        (string-to-number
+         (string-trim
+          (shell-command-to-string
+           "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize /v AppsUseLightTheme 2>nul | findstr REG_DWORD")))))
+
+   ((eq system-type 'gnu/linux)
+    (string-match-p
+     "dark"
+     (downcase
+      (shell-command-to-string
+       "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null"))))
+
+   (t nil)))
+
+(if (system-dark-mode-p)
+    (load-theme 'gruvbox t)
+  (load-theme 'leuven t))
 
 (setq ring-bell-function 'ignore)
 (setq set-message-beep 'silent)
@@ -20,6 +46,12 @@
 
 ;; vscode-like file opening
 (global-set-key (kbd "C-x p") 'project-find-file)
+
+;; set font
+(when (member "Fira Mono" (font-family-list))
+  (set-face-attribute 'default nil
+                      :family "Fira Mono"
+                      :height 110))
 
 (setq cua-auto-tabify-rectangles nil) ;; Don't tabify after rectangle commands
 (transient-mark-mode 1)               ;; No region when it is not highlighted

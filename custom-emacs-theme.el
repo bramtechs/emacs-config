@@ -49,7 +49,7 @@
       (custom-emacs-black     "#000000")
       (custom-emacs-bg-1      bg-color-d)
       (custom-emacs-bg        bg-color)
-      (custom-emacs-bg+4      "#0004e8")
+      (custom-emacs-bg+4      "#88cc00")
       (custom-emacs-bg+2      bg-color-d)
       (custom-emacs-bg+1      bg-color-d)
       (custom-emacs-bg+3      "#440044")
