@@ -205,6 +205,11 @@ SOFTWARE."))
       (setq-local lsp-disabled-clients '(ccls))
       (lsp-deferred))))
 
+(defun my-enable-clang-format-on-save ()
+  "Enable clang-format on save for C and C++ buffers."
+  (when (require 'clang-format nil t)
+    (clang-format-on-save-mode 1)))
+
 ;; Add the function to C and C++ mode hooks
 (add-hook 'c-mode-hook #'my-cc-mode-setup)
 (add-hook 'c++-mode-hook #'my-cc-mode-setup)
@@ -212,5 +217,9 @@ SOFTWARE."))
 (add-hook 'c-mode-hook #'my-c-family-lsp-setup)
 (add-hook 'c++-mode-hook #'my-c-family-lsp-setup)
 (add-hook 'objc-mode-hook #'my-c-family-lsp-setup)
+(add-hook 'c-mode-hook #'my-enable-clang-format-on-save)
+(add-hook 'c++-mode-hook #'my-enable-clang-format-on-save)
+(add-hook 'c-ts-mode-hook #'my-enable-clang-format-on-save)
+(add-hook 'c++-ts-mode-hook #'my-enable-clang-format-on-save)
 
 
