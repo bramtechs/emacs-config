@@ -90,6 +90,46 @@
 (setq compilation-ask-about-save nil)
 (setq grep-save-buffers t)
 
+;; rgrep on Windows needs GNU find/grep, not the built-in Windows find.exe
+(when (eq system-type 'windows-nt)
+  (require 'grep)
+
+  (defun my/gnu-program-p (program)
+    "Return non-nil when PROGRAM exists and reports itself as GNU."
+    (and program
+         (file-executable-p program)
+         (with-temp-buffer
+           (and (eq 0 (call-process program nil t nil "--version"))
+                (goto-char (point-min))
+                (search-forward "GNU" nil t)))))
+
+  (defun my/find-gnu-program (candidates)
+    "Return the first usable GNU program from CANDIDATES."
+    (catch 'match
+      (dolist (program candidates)
+        (when (my/gnu-program-p program)
+          (throw 'match program)))))
+
+  (let ((gnu-find
+         (my/find-gnu-program
+          (list (executable-find "gfind")
+                (executable-find "find")
+                "C:/msys64/usr/bin/find.exe"
+                "C:/Program Files/Git/usr/bin/find.exe"
+                "C:/Program Files (x86)/Git/usr/bin/find.exe"
+                "C:/cygwin64/bin/find.exe")))
+        (gnu-grep
+         (my/find-gnu-program
+          (list (executable-find "grep")
+                "C:/msys64/usr/bin/grep.exe"
+                "C:/Program Files/Git/usr/bin/grep.exe"
+                "C:/Program Files (x86)/Git/usr/bin/grep.exe"
+                "C:/cygwin64/bin/grep.exe"))))
+    (when gnu-find
+      (setq find-program gnu-find))
+    (when gnu-grep
+      (setq grep-program gnu-grep))))
+
 (defun edit-config ()
   (find-file
    (cond
