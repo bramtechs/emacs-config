@@ -1,3 +1,6 @@
+(let ((config-dir (file-name-directory (or load-file-name buffer-file-name default-directory))))
+  (load-file (expand-file-name "packages.el" config-dir)))
+
 (custom-set-variables
  '(inhibit-startup-message t)
  '(inhibit-splash-screen t)
@@ -172,7 +175,7 @@ SOFTWARE."))
 
     ;; Check if not C file, but C++
     (if (string-match "\\.\\(cpp\\|hpp\\|cc\\|hh\\)\\'" (buffer-file-name))
-      (insert "namespace "))
+        (insert "namespace "))
 
     ;; Move the cursor to the end of the header
     (goto-char (point-max))
@@ -182,13 +185,32 @@ SOFTWARE."))
   (setq standard-indent 4)
   (setq c-basic-offset 4))
 
-;; Add the function to C and C++ mode hooks
-(add-hook 'c-mode-hook 'my-cc-mode-setup)
-(add-hook 'c++-mode-hook 'my-cc-mode-setup)
-(add-hook 'objc-mode-hook 'my-cc-mode-setup)
+(defvar my/clangd-executable
+  (or (executable-find "clangd")
+      (and (eq system-type 'windows-nt)
+           (seq-find #'file-exists-p
+                     '("C:/Program Files/LLVM/bin/clangd.exe"
+                       "C:/msys64/mingw64/bin/clangd.exe"
+                       "C:/tools/llvm/bin/clangd.exe"))))
+  "Path to the clangd executable, if available.")
 
-;; Melpa
-(require 'package)
-(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
-(package-initialize)
+(when my/clangd-executable
+  (setq lsp-clients-clangd-executable my/clangd-executable))
+
+(defun my-c-family-lsp-setup ()
+  "Enable clangd-backed LSP for C-family buffers when available."
+  (if (not my/clangd-executable)
+      (message "clangd not found; install clangd to enable C/C++ LSP")
+    (when (require 'lsp-mode nil t)
+      (setq-local lsp-disabled-clients '(ccls))
+      (lsp-deferred))))
+
+;; Add the function to C and C++ mode hooks
+(add-hook 'c-mode-hook #'my-cc-mode-setup)
+(add-hook 'c++-mode-hook #'my-cc-mode-setup)
+(add-hook 'objc-mode-hook #'my-cc-mode-setup)
+(add-hook 'c-mode-hook #'my-c-family-lsp-setup)
+(add-hook 'c++-mode-hook #'my-c-family-lsp-setup)
+(add-hook 'objc-mode-hook #'my-c-family-lsp-setup)
+
 
