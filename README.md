@@ -1,7 +1,13 @@
 # GNU Emacs Config
 
-Bootstrap
+## Bootstrap
+
+### Windows
 ```elisp
-(setq default-directory "~/dev/emacs-config")
+(load-file "C:/dev/emacs-config/emacs.el")
+```
+
+### POSIX
+```elisp
 (load-file "~/dev/emacs-config/emacs.el")
 ```

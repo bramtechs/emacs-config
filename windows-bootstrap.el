@@ -1,2 +1,1 @@
-(cd "C:\\dev\\emacs-config")
-(load-file "C:\\dev\\emacs-config\\emacs.el")
+(load-file "C:/dev/emacs-config/emacs.el")
