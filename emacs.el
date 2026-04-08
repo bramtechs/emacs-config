@@ -262,4 +262,9 @@ SOFTWARE."))
 (add-hook 'c-ts-mode-hook #'my-enable-clang-format-on-save)
 (add-hook 'c++-ts-mode-hook #'my-enable-clang-format-on-save)
 
+;; larp mode
+(setq elcord-icon-base
+      '"https://raw.githubusercontent.com/Doomhowl-Interactive/elcord/master/icons/")
 
+(setq elcord-editor-icon
+      "emacs_legacy_icon")
