@@ -33,6 +33,7 @@
     php-mode
     quelpa
     rainbow-mode
+    rust-mode
     shader-mode
     typescript-mode
     use-package

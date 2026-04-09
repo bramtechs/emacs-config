@@ -325,12 +325,37 @@ SOFTWARE."))
 (when my/clangd-executable
   (setq lsp-clients-clangd-executable my/clangd-executable))
 
+(defvar my/rust-analyzer-executable
+  (or (executable-find "rust-analyzer")
+      (seq-find #'file-exists-p
+                (delq nil
+                      (list
+                       (expand-file-name
+                        (if (eq system-type 'windows-nt)
+                            "~/.cargo/bin/rust-analyzer.exe"
+                          "~/.cargo/bin/rust-analyzer"))
+                       (and (eq system-type 'windows-nt)
+                            "C:/msys64/mingw64/bin/rust-analyzer.exe")
+                       "/usr/local/bin/rust-analyzer"
+                       "/opt/homebrew/bin/rust-analyzer"))))
+  "Path to the rust-analyzer executable, if available.")
+
+(when my/rust-analyzer-executable
+  (setq lsp-rust-analyzer-server-command (list my/rust-analyzer-executable)))
+
 (defun my-c-family-lsp-setup ()
   "Enable clangd-backed LSP for C-family buffers when available."
   (if (not my/clangd-executable)
       (message "clangd not found; install clangd to enable C/C++ LSP")
     (when (require 'lsp-mode nil t)
       (setq-local lsp-disabled-clients '(ccls))
+      (lsp-deferred))))
+
+(defun my-rust-lsp-setup ()
+  "Enable rust-analyzer-backed LSP for Rust buffers when available."
+  (if (not my/rust-analyzer-executable)
+      (message "rust-analyzer not found; install rust-analyzer to enable Rust LSP")
+    (when (require 'lsp-mode nil t)
       (lsp-deferred))))
 
 (defun my-enable-clang-format-on-save ()
@@ -349,6 +374,8 @@ SOFTWARE."))
 (add-hook 'c++-mode-hook #'my-enable-clang-format-on-save)
 (add-hook 'c-ts-mode-hook #'my-enable-clang-format-on-save)
 (add-hook 'c++-ts-mode-hook #'my-enable-clang-format-on-save)
+(add-hook 'rust-mode-hook #'my-rust-lsp-setup)
+(add-hook 'rust-ts-mode-hook #'my-rust-lsp-setup)
 
 ;; larp mode
 (setq elcord-icon-base
