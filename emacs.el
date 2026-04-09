@@ -20,11 +20,27 @@
       "defaults read -g AppleInterfaceStyle 2>/dev/null")))
 
    ((eq system-type 'windows-nt)
-    (eq 0
-        (string-to-number
-         (string-trim
-          (shell-command-to-string
-           "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize /v AppsUseLightTheme 2>nul | findstr REG_DWORD")))))
+    (let* ((registry-value
+            (when (fboundp 'w32-read-registry)
+              (w32-read-registry
+               'HKCU
+               "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
+               "AppsUseLightTheme")))
+           (light-theme-enabled
+            (cond
+             ((integerp registry-value) (> registry-value 0))
+             ((stringp registry-value)
+              (not (string= "0"
+                            (replace-regexp-in-string
+                             "^0x" ""
+                             (downcase (string-trim registry-value))))))
+             (t
+              (let ((output (shell-command-to-string
+                             "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize /v AppsUseLightTheme 2>nul")))
+                (if (string-match "REG_DWORD[[:space:]]+0x\\([0-9a-fA-F]+\\)" output)
+                    (> (string-to-number (match-string 1 output) 16) 0)
+                  t))))))
+      (not light-theme-enabled)))
 
    ((eq system-type 'gnu/linux)
     (string-match-p
@@ -110,6 +126,76 @@
         (when (my/gnu-program-p program)
           (throw 'match program)))))
 
+  (defun my/find-windows-shell ()
+    "Return a usable interactive shell executable for Windows Emacs.
+
+    Avoid `cmdproxy.exe` here; use a real shell binary for `M-x shell` and
+    terminal buffers."
+    (seq-find #'file-exists-p
+              (delq nil
+                    (list (executable-find "pwsh.exe")
+                          "C:/Program Files/PowerShell/7/pwsh.exe"
+                          (executable-find "powershell.exe")
+                          "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+                          (executable-find "cmd.exe")
+                          "C:/Windows/System32/cmd.exe"))))
+
+  (defun my/configure-windows-shell ()
+    "Configure terminal commands to use a Windows-safe interactive shell.
+
+    `ansi-term' is not reliable on Windows, so we prefer `shell' there and
+    explicitly select PowerShell or cmd.exe instead of inheriting a Unix shell
+    from environment variables like SHELL/ESHELL."
+    (let* ((shell (my/find-windows-shell))
+           (shell-name (and shell (downcase (file-name-nondirectory shell)))))
+      (when shell
+        (setq explicit-shell-file-name shell)
+        (cond
+         ((string= shell-name "pwsh.exe")
+          (setq explicit-pwsh.exe-args '("-NoLogo" "-NoExit" "-Command" "-")))
+         ((string= shell-name "powershell.exe")
+          (setq explicit-powershell.exe-args '("-NoLogo" "-NoExit" "-Command" "-")))
+         ((string= shell-name "cmd.exe")
+          (setq explicit-cmd.exe-args '("/Q"))))))
+
+    (defun my/windows-terminal-default-directory ()
+      "Return a safe local directory for Windows terminal buffers."
+      (cond
+       ((and (stringp default-directory)
+             (not (file-remote-p default-directory))
+             (file-directory-p default-directory))
+        default-directory)
+       ((let ((home (getenv "USERPROFILE")))
+          (and home (file-directory-p home) (file-name-as-directory home))))
+       (t "~/")))
+
+    (defun my/open-terminal ()
+      "Open a terminal buffer.
+
+      On Windows, use `shell' because `term'/`ansi-term' are not reliable."
+      (interactive)
+      (if (eq system-type 'windows-nt)
+          (let ((default-directory (my/windows-terminal-default-directory)))
+            (shell (generate-new-buffer-name "*terminal*")))
+        (ansi-term (or explicit-shell-file-name
+                       shell-file-name
+                       (getenv "SHELL")
+                       "/bin/sh"))))
+
+    (global-set-key (kbd "C-c t") #'my/open-terminal)
+
+    (defun my/windows-term-fallback (&optional _program new-buffer-name)
+      "Fallback implementation for `term'/`ansi-term' on Windows."
+      (interactive)
+      (let ((default-directory (my/windows-terminal-default-directory)))
+        (shell (or new-buffer-name (generate-new-buffer-name "*terminal*")))))
+
+    (require 'term)
+    (unless (advice-member-p #'my/windows-term-fallback 'term)
+      (advice-add 'term :override #'my/windows-term-fallback))
+    (unless (advice-member-p #'my/windows-term-fallback 'ansi-term)
+      (advice-add 'ansi-term :override #'my/windows-term-fallback)))
+
   (let ((gnu-find
          (my/find-gnu-program
           (list (executable-find "gfind")
@@ -128,7 +214,9 @@
     (when gnu-find
       (setq find-program gnu-find))
     (when gnu-grep
-      (setq grep-program gnu-grep))))
+      (setq grep-program gnu-grep)))
+
+  (my/configure-windows-shell))
 
 (defun edit-config ()
   (find-file
