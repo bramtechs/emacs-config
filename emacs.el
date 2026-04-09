@@ -164,6 +164,15 @@ When FRAME is non-nil, only refresh that frame."
 (setq compilation-ask-about-save nil)
 (setq grep-save-buffers t)
 
+(with-eval-after-load 'compile
+  ;; `clang-cl` uses MSVC-style locations but without the `C1234` diagnostic
+  ;; codes Emacs' built-in `msft` matcher expects.
+  (add-to-list 'compilation-error-regexp-alist-alist
+               '(clang-cl
+                 "^\\(.*\\)(\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)?): \\(?:\\(warning\\)\\|\\(note\\)\\|fatal error\\|error\\):"
+                 1 2 3 (4 . 5)))
+  (add-to-list 'compilation-error-regexp-alist 'clang-cl))
+
 ;; rgrep on Windows needs GNU find/grep, not the built-in Windows find.exe
 (when (eq system-type 'windows-nt)
   (require 'grep)
