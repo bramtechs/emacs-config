@@ -6,6 +6,8 @@
  '(inhibit-splash-screen t)
  '(initial-scratch-message nil))
 
+(require 'color)
+
 (cua-mode 1)
 (menu-bar-mode -1)
 (tool-bar-mode -1)
@@ -50,6 +52,44 @@
        "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null"))))
 
    (t nil)))
+
+(defun my/theme-background-mode ()
+  "Return the appropriate `frame-background-mode' for the active theme."
+  (let ((background (face-background 'default nil t)))
+    (if (and background
+             (color-name-to-rgb background)
+             (color-dark-p background))
+        'dark
+      'light)))
+
+(defun my/refresh-theme-ui (&optional frame)
+  "Refresh GUI frame state after a theme change.
+
+When FRAME is non-nil, only refresh that frame."
+  (setq frame-background-mode (my/theme-background-mode))
+  (dolist (current-frame (if frame (list frame) (frame-list)))
+    (when (display-graphic-p current-frame)
+      (with-selected-frame current-frame
+        (frame-set-background-mode current-frame)
+        (force-mode-line-update t)
+        (redraw-frame current-frame)))))
+
+(defun my/load-theme-as-switch (original theme &optional no-confirm no-enable)
+  "Treat `load-theme' as a theme switch instead of stacking themes."
+  (unless no-enable
+    (mapc #'disable-theme custom-enabled-themes))
+  (prog1
+      (funcall original theme no-confirm no-enable)
+    (unless no-enable
+      (my/refresh-theme-ui))))
+
+(defun my/after-enable-theme (&rest _)
+  "Refresh GUI state after enabling a theme."
+  (my/refresh-theme-ui))
+
+(advice-add 'load-theme :around #'my/load-theme-as-switch)
+(advice-add 'enable-theme :after #'my/after-enable-theme)
+(add-hook 'after-make-frame-functions #'my/refresh-theme-ui)
 
 (if (system-dark-mode-p)
     (load-theme 'gruvbox t)
