@@ -63,6 +63,22 @@
 
 (setq use-short-answers t)
 
+;; Reload CRLF files with DOS EOL conversion if carriage returns are visible.
+(defun my/fix-visible-crlf ()
+  "Reopen the current file when CRLF line endings show up as literal `^M'."
+  (when (and buffer-file-name
+             (not (file-remote-p buffer-file-name))
+             (save-excursion
+               (goto-char (point-min))
+               (re-search-forward "\r$" nil t)))
+    (let ((coding-system-for-read
+           (coding-system-change-eol-conversion
+            (or buffer-file-coding-system 'undecided)
+            'dos)))
+      (revert-buffer t t t))))
+
+(add-hook 'find-file-hook #'my/fix-visible-crlf)
+
 ;; vscode-like file opening
 (global-set-key (kbd "C-x p") 'project-find-file)
 
