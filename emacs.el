@@ -55,10 +55,12 @@
 
 (defun my/theme-background-mode ()
   "Return the appropriate `frame-background-mode' for the active theme."
-  (let ((background (face-background 'default nil t)))
-    (if (and background
-             (color-name-to-rgb background)
-             (color-dark-p background))
+  (let* ((background (face-background 'default nil t))
+         (background-rgb (and background
+                              (stringp background)
+                              (color-name-to-rgb background))))
+    (if (and background-rgb
+             (color-dark-p background-rgb))
         'dark
       'light)))
 
