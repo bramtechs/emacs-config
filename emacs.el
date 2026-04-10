@@ -410,6 +410,23 @@ SOFTWARE."))
 (when my/rust-analyzer-executable
   (setq lsp-rust-analyzer-server-command (list my/rust-analyzer-executable)))
 
+(defvar my/typescript-language-server-executable
+  (or (executable-find "typescript-language-server")
+      (and (eq system-type 'windows-nt)
+           (seq-find #'file-exists-p
+                     (delq nil
+                           (list
+                            (executable-find "typescript-language-server.cmd")
+                            (expand-file-name
+                             "~/AppData/Roaming/npm/typescript-language-server.cmd")
+                            (expand-file-name
+                             "~/scoop/shims/typescript-language-server.cmd")
+                            "C:/Program Files/nodejs/typescript-language-server.cmd")))))
+  "Path to the typescript-language-server executable, if available.")
+
+(when my/typescript-language-server-executable
+  (setq lsp-clients-typescript-tls-path my/typescript-language-server-executable))
+
 (defun my-c-family-lsp-setup ()
   "Enable clangd-backed LSP for C-family buffers when available."
   (if (not my/clangd-executable)
@@ -423,6 +440,18 @@ SOFTWARE."))
   (if (not my/rust-analyzer-executable)
       (message "rust-analyzer not found; install rust-analyzer to enable Rust LSP")
     (when (require 'lsp-mode nil t)
+      (lsp-deferred))))
+
+(defun my-typescript-lsp-setup ()
+  "Enable TypeScript/JavaScript LSP when available."
+  (if (not my/typescript-language-server-executable)
+      (message
+       (concat
+        "typescript-language-server not found; install it with "
+        "`npm install -g typescript typescript-language-server` "
+        "to enable TypeScript LSP"))
+    (when (require 'lsp-mode nil t)
+      (require 'lsp-javascript nil t)
       (lsp-deferred))))
 
 (defun my-enable-clang-format-on-save ()
@@ -443,6 +472,13 @@ SOFTWARE."))
 (add-hook 'c++-ts-mode-hook #'my-enable-clang-format-on-save)
 (add-hook 'rust-mode-hook #'my-rust-lsp-setup)
 (add-hook 'rust-ts-mode-hook #'my-rust-lsp-setup)
+(dolist (hook '(js-mode-hook
+                js-ts-mode-hook
+                js-jsx-mode-hook
+                typescript-mode-hook
+                typescript-ts-mode-hook
+                tsx-ts-mode-hook))
+  (add-hook hook #'my-typescript-lsp-setup))
 
 ;; larp mode
 (setq elcord-icon-base
