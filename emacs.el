@@ -427,32 +427,57 @@ SOFTWARE."))
 (when my/typescript-language-server-executable
   (setq lsp-clients-typescript-tls-path my/typescript-language-server-executable))
 
+(defun my/global-lsp-stop-active-sessions ()
+  "Disconnect active LSP sessions in all buffers."
+  (when (fboundp 'lsp-disconnect)
+    (dolist (buffer (buffer-list))
+      (with-current-buffer buffer
+        (when (bound-and-true-p lsp-mode)
+          (ignore-errors
+            (lsp-disconnect)))))))
+
+(defun my/lsp-autostart-enabled-p ()
+  "Return non-nil when automatic LSP startup is enabled."
+  global-lsp-mode)
+
+(define-minor-mode global-lsp-mode
+  "Toggle automatic LSP startup from this config's language hooks."
+  :global t
+  :init-value nil
+  (unless global-lsp-mode
+    (my/global-lsp-stop-active-sessions)))
+
+(global-lsp-mode 1)
+
 (defun my-c-family-lsp-setup ()
   "Enable clangd-backed LSP for C-family buffers when available."
-  (if (not my/clangd-executable)
+  (when (my/lsp-autostart-enabled-p)
+    (if (not my/clangd-executable)
       (message "clangd not found; install clangd to enable C/C++ LSP")
-    (when (require 'lsp-mode nil t)
-      (setq-local lsp-disabled-clients '(ccls))
-      (lsp-deferred))))
+      (when (require 'lsp-mode nil t)
+        (setq-local lsp-disabled-clients '(ccls))
+        (lsp-deferred)))))
 
 (defun my-rust-lsp-setup ()
   "Enable rust-analyzer-backed LSP for Rust buffers when available."
-  (if (not my/rust-analyzer-executable)
+  (when (my/lsp-autostart-enabled-p)
+    (if (not my/rust-analyzer-executable)
       (message "rust-analyzer not found; install rust-analyzer to enable Rust LSP")
-    (when (require 'lsp-mode nil t)
-      (lsp-deferred))))
+      (when (require 'lsp-mode nil t)
+        (lsp-deferred)))))
 
 (defun my-typescript-lsp-setup ()
   "Enable TypeScript/JavaScript LSP when available."
-  (if (not my/typescript-language-server-executable)
+  (when (my/lsp-autostart-enabled-p)
+    (if (not my/typescript-language-server-executable)
       (message
        (concat
         "typescript-language-server not found; install it with "
         "`npm install -g typescript typescript-language-server` "
         "to enable TypeScript LSP"))
-    (when (require 'lsp-mode nil t)
-      (require 'lsp-javascript nil t)
-      (lsp-deferred))))
+      (when (require 'lsp-mode nil t)
+        (require 'lsp-javascript nil t)
+        (lsp-deferred)))))
 
 (defun my-enable-clang-format-on-save ()
   "Enable clang-format on save for C and C++ buffers."
