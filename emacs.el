@@ -128,7 +128,7 @@ When FRAME is non-nil, only refresh that frame."
 (when (member "Fira Mono" (font-family-list))
   (set-face-attribute 'default nil
                       :family "Fira Mono"
-                      :height 110))
+                      :height 150))
 
 (setq cua-auto-tabify-rectangles nil) ;; Don't tabify after rectangle commands
 (transient-mark-mode 1)               ;; No region when it is not highlighted
