@@ -360,7 +360,7 @@ SOFTWARE."))
 
   (when (and (buffer-file-name)
              (not (file-exists-p (buffer-file-name)))
-             (or (string-match "\\.\\(c\\|cpp\\|h\\|hpp\\|cc\\|hh\\|java\\)\\'" (buffer-file-name))))
+             (or (string-match "\\.\\(c\\|cpp\\|cppm\\|h\\|hpp\\|cc\\|hh\\|java\\)\\'" (buffer-file-name))))
     ;; Insert a header if the file is new
     (add-copyright)
 
@@ -369,7 +369,7 @@ SOFTWARE."))
         (insert "#pragma once\n\n"))
 
     ;; Check if not C file, but C++
-    (if (string-match "\\.\\(cpp\\|hpp\\|cc\\|hh\\)\\'" (buffer-file-name))
+    (if (string-match "\\.\\(cpp\\|cppm\\|hpp\\|cc\\|hh\\)\\'" (buffer-file-name))
         (insert "namespace "))
 
     ;; Move the cursor to the end of the header
@@ -483,6 +483,8 @@ SOFTWARE."))
   "Enable clang-format on save for C and C++ buffers."
   (when (require 'clang-format nil t)
     (clang-format-on-save-mode 1)))
+
+(add-to-list 'auto-mode-alist '("\\.cppm\\'" . c++-mode))
 
 ;; Add the function to C and C++ mode hooks
 (add-hook 'c-mode-hook #'my-cc-mode-setup)
