@@ -27,6 +27,7 @@
     make-color
     multiple-cursors
     nix-mode
+    prettier
     oblivion-theme
     obsidian-theme
     pdf-tools
