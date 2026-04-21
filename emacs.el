@@ -143,6 +143,9 @@ When FRAME is non-nil, only refresh that frame."
 ;; compile key
 (global-set-key (kbd "<f7>") 'compile)
 
+;; Disable the default quit chord to avoid accidental Emacs exits.
+(global-unset-key (kbd "C-x C-c"))
+
 ;; Fix MacOS' weird Home and End keys
 (when (eq system-type 'darwin)
   (use-package emacs
