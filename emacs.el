@@ -45,11 +45,13 @@
       (not light-theme-enabled)))
 
    ((eq system-type 'gnu/linux)
-    (string-match-p
-     "dark"
-     (downcase
-      (shell-command-to-string
-       "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null"))))
+    (if (executable-find "gsettings")
+        (string-match-p
+         "dark"
+         (downcase
+          (shell-command-to-string
+           "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null")))
+      t))
 
    (t nil)))
 
