@@ -260,11 +260,8 @@ SOFTWARE."))
 
     ;; check if header add pragma once
     (if (string-match "\\.\\(h\\|hpp\\|hh\\)\\'" (buffer-file-name))
-        (insert "#pragma once\n\n"))
-
-    ;; Check if not C file, but C++
-    (if (string-match "\\.\\(cpp\\|cppm\\|hpp\\|cc\\|hh\\)\\'" (buffer-file-name))
-        (insert "namespace "))
+		(insert "#pragma once\n\n")
+      (insert "#include \""))
 
     ;; Move the cursor to the end of the header
     (goto-char (point-max))
