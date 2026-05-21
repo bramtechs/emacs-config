@@ -127,7 +127,7 @@ When FRAME is non-nil, only refresh that frame."
 (global-set-key (kbd "C-x p") 'project-find-file)
 
 ;; set font
-(let ((text-height (if (eq system-type 'darwin) 150 111)))
+(let ((text-height (if (or (eq system-type 'darwin) (eq system-type 'gnu/linux)) 120 111)))
   (set-face-attribute 'default nil
                       :family "Fira Mono"
                       :height text-height))
