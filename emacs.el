@@ -338,8 +338,6 @@ SOFTWARE."))
   (unless global-lsp-mode
     (my/global-lsp-stop-active-sessions)))
 
-(global-lsp-mode 1)
-
 (defun my-c-family-lsp-setup ()
   "Enable clangd-backed LSP for C-family buffers when available."
   (when (my/lsp-autostart-enabled-p)
