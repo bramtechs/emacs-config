@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (let ((config-dir (file-name-directory (or load-file-name buffer-file-name default-directory))))
   (load-file (expand-file-name "packages.el" config-dir)))
 
@@ -318,6 +319,25 @@ SOFTWARE."))
 (when my/typescript-language-server-executable
   (setq lsp-clients-typescript-tls-path my/typescript-language-server-executable))
 
+(defvar my/omnisharp-executable
+  (or (executable-find "OmniSharp")
+      (executable-find "omnisharp")
+      (seq-find #'file-exists-p
+                (delq nil
+                      (list
+                       (expand-file-name
+                        (if (eq system-type 'windows-nt)
+                            "~/.omnisharp/omnisharp-roslyn/OmniSharp.exe"
+                          "~/.omnisharp/omnisharp-roslyn/OmniSharp"))
+                       (and (eq system-type 'windows-nt)
+                            "C:/msys64/mingw64/bin/OmniSharp.exe")
+                       "/usr/local/bin/OmniSharp"
+                       "/opt/homebrew/bin/OmniSharp"))))
+  "Path to the OmniSharp executable, if available.")
+
+(when my/omnisharp-executable
+  (setq lsp-csharp-server-path my/omnisharp-executable))
+
 (defun my/global-lsp-stop-active-sessions ()
   "Disconnect active LSP sessions in all buffers."
   (when (fboundp 'lsp-disconnect)
@@ -368,10 +388,48 @@ SOFTWARE."))
         (require 'lsp-javascript nil t)
         (lsp-deferred)))))
 
+(defun my-csharp-lsp-setup ()
+  "Enable OmniSharp-backed LSP for C# buffers when available."
+  (when (my/lsp-autostart-enabled-p)
+    (if (not my/omnisharp-executable)
+      (message
+       (concat
+        "OmniSharp not found; install it with "
+        "`M-x lsp-install-server` and select `omnisharp`, "
+        "or download it from https://github.com/OmniSharp/omnisharp-roslyn "
+        "to enable C# LSP"))
+      (when (require 'lsp-mode nil t)
+        (lsp-deferred)))))
+
+(defun my/csharp-lsp-format-buffer ()
+  "Format the current C# buffer via LSP when a server is attached.
+No-ops when LSP is inactive, so saves work normally without a server.
+Formatting errors are reported but never abort the save."
+  (when (and (bound-and-true-p lsp-mode)
+             (fboundp 'lsp-workspaces)
+             (lsp-workspaces))
+    (condition-case err
+        (lsp-format-buffer)
+      (error (message "C# format-on-save failed: %s" (error-message-string err))))))
+
+(defun my-csharp-format-on-save-setup ()
+  "Enable LSP format-on-save for the current C# buffer."
+  (add-hook 'before-save-hook #'my/csharp-lsp-format-buffer nil t))
+
 (defun my-enable-clang-format-on-save ()
   "Enable clang-format on save for C and C++ buffers."
   (when (require 'clang-format nil t)
     (clang-format-on-save-mode 1)))
+
+;; Tree-sitter for C# via tree-sitter-langs (precompiled grammars, no compiler needed)
+(defun my-csharp-tree-sitter-setup ()
+  "Enable tree-sitter highlighting for C# buffers via tree-sitter-langs."
+  (when (require 'tree-sitter-langs nil t)
+    (tree-sitter-mode 1)
+    (tree-sitter-hl-mode 1)))
+
+(add-hook 'csharp-mode-hook #'my-csharp-tree-sitter-setup)
+(add-hook 'csharp-mode-hook #'my-csharp-format-on-save-setup)
 
 (add-to-list 'auto-mode-alist '("\\.cppm\\'" . c++-mode))
 
@@ -395,10 +453,14 @@ SOFTWARE."))
                 typescript-ts-mode-hook
                 tsx-ts-mode-hook))
   (add-hook hook #'my-typescript-lsp-setup))
+(add-hook 'csharp-mode-hook #'my-csharp-lsp-setup)
 
 ;; larp mode
 (setq elcord-icon-base
-      '"https://raw.githubusercontent.com/Doomhowl-Interactive/elcord/master/icons/")
+      '"https://raw.githubusercontent.com/bramtechs/elcord/master/icons/")
 
 (setq elcord-editor-icon
-      "emacs_legacy_icon")
+      "doomhowl_icon")
+
+(elcord-mode 1)
+(global-lsp-mode 1)

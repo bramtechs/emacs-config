@@ -5,6 +5,7 @@
     clang-format
     cmake-mode
     csv-mode
+    csharp-mode
     d-mode
     docker-compose-mode
     dockerfile-mode
@@ -37,6 +38,8 @@
     rust-mode
     shader-mode
     typescript-mode
+    tree-sitter
+    tree-sitter-langs
     use-package
     yaml-mode
     rg)
